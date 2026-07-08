@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # --- फ्रंटएंड आणि बॅकएंड आपण मॅन्युअली चालवत आहोत, ---
+  # --- त्यामुळे डॉकरला ते 'build' करण्यापासून तात्पुरते थांबवले आहे. ---
+  
+  # frontend:
+  #   build: 
+  #     context: ./frontend
+  #   ports:
+  #     - "3000:3000"
+  #   environment:
+  #     - REACT_APP_API_URL=http:/S/localhost:8080/api/v1
+  #   depends_on:
+  #     - backend
+
+  # backend:
+  #   build:
+  #     context: ./backend
+  #   ports:
+  #     - "8080:8080"
+  #   environment:
+  #     - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/enterprise_ai_db
+  #     - SPRING_DATASOURCE_USERNAME=appuser
+  #     - SPRING_DATASOURCE_PASSWORD=secure123
+  #     - SPRING_REDIS_HOST=redis
+  #     - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+  #   depends_on:
+  #     - mysql
+  #     - redis
+
+  # --- इथून खाली तुझा मुख्य डेटाबेस आणि रेडिसचा कोड आहे, जो डॉकर चालवेल ---
+  mysql:
+    image: mysql:8.2
+    container_name: enterprise_mysql
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=enterprise_ai_db
+      - MYSQL_USER=appuser
+      - MYSQL_PASSWORD=secure123
+
+  redis:
+    image: redis:7-alpine
+    container_name: enterprise_redis
+    ports:
+      - "6379:6379"

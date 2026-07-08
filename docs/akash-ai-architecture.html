@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Akash AI Pro — Live Architecture</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
+
+  :root{
+    --bg:#05050d;
+    --bg2:#0a0a1a;
+    --panel:#0f0f24;
+    --panel-2:#13132c;
+    --border: rgba(129,140,248,0.16);
+    --border-strong: rgba(129,140,248,0.35);
+    --text:#eef0fb;
+    --muted:#8b90b3;
+    --code:#5aa6ff;
+    --search:#2fe0c4;
+    --image:#ffc24a;
+    --general:#c98bff;
+    --backend:#5b6172;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  html,body{
+    background: var(--bg);
+    color: var(--text);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+  }
+
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -5%, rgba(99,102,241,0.16), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 90% 40%, rgba(45,212,191,0.08), transparent 60%),
+      var(--bg);
+    padding: 64px 20px 48px;
+  }
+
+  .grid-overlay{
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      linear-gradient(rgba(129,140,248,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(129,140,248,0.05) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, black, transparent);
+  }
+
+  .wrap{
+    position:relative; z-index:1;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  /* ---------- Header ---------- */
+  .eyebrow{
+    display:flex; align-items:center; gap:10px;
+    justify-content:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px; letter-spacing:2px; text-transform:uppercase;
+    color: var(--search);
+    margin-bottom: 18px;
+  }
+  .eyebrow::before, .eyebrow::after{
+    content:''; width:28px; height:1px; background: linear-gradient(90deg, transparent, var(--search), transparent);
+  }
+  .dot-live{
+    width:7px; height:7px; border-radius:50%;
+    background: var(--search);
+    box-shadow: 0 0 10px var(--search);
+    animation: blink 1.6s ease-in-out infinite;
+  }
+  @keyframes blink{ 0%,100%{opacity:1} 50%{opacity:.35} }
+
+  h1{
+    text-align:center;
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size: clamp(32px, 5vw, 54px);
+    letter-spacing: -0.5px;
+    line-height:1.05;
+    background: linear-gradient(100deg, #ffffff 10%, #b9c0ff 45%, #6ee7d8 65%, #ffffff 90%);
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 7s linear infinite;
+  }
+  @keyframes shimmer{ 0%{background-position:0% center} 100%{background-position:220% center} }
+
+  .subtitle{
+    text-align:center;
+    color: var(--muted);
+    font-size: 15.5px;
+    max-width: 620px;
+    margin: 14px auto 30px;
+    line-height:1.6;
+  }
+  .subtitle b{ color:var(--text); font-weight:600; }
+
+  .badges{
+    display:flex; flex-wrap:wrap; justify-content:center; gap:9px;
+    margin-bottom: 46px;
+  }
+  .badge{
+    display:flex; align-items:center; gap:7px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    font-size: 12.5px; font-weight:600; color: var(--text);
+    font-family:'JetBrains Mono', monospace;
+  }
+  .badge i{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+
+  /* ---------- Diagram panel ---------- */
+  .stage{
+    position:relative;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 10px 10px 6px;
+    box-shadow: 0 40px 100px -30px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+
+  svg{ width:100%; height:auto; display:block; overflow: visible; }
+
+  .node-box{
+    width:100%; height:100%;
+    border-radius: 14px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center;
+    padding: 8px 12px;
+    background: linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015));
+    border: 1px solid var(--border-strong);
+    backdrop-filter: blur(6px);
+    font-family:'Inter',sans-serif;
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  .node-box:hover{ transform: translateY(-3px); }
+  .node-icon{ font-size:20px; line-height:1; margin-bottom:4px; }
+  .node-title{ font-size:13.5px; font-weight:700; color:var(--text); }
+  .node-sub{ font-size:10.5px; color:var(--muted); margin-top:2px; font-family:'JetBrains Mono',monospace; }
+
+  .glow-user   .node-box{ box-shadow: 0 0 0 rgba(0,0,0,0); border-color: rgba(255,255,255,0.25); }
+  .glow-frontend .node-box{ box-shadow: 0 0 34px -10px rgba(129,140,248,0.55); border-color: rgba(129,140,248,0.55); }
+  .glow-router .node-box{ box-shadow: 0 0 30px -8px rgba(236,72,153,0.5); border-color: rgba(236,72,153,0.55); }
+  .glow-code .node-box{ box-shadow: 0 0 26px -10px rgba(90,166,255,0.55); border-color: rgba(90,166,255,0.5); }
+  .glow-search .node-box{ box-shadow: 0 0 26px -10px rgba(47,224,196,0.55); border-color: rgba(47,224,196,0.5); }
+  .glow-image .node-box{ box-shadow: 0 0 26px -10px rgba(255,194,74,0.55); border-color: rgba(255,194,74,0.5); }
+  .glow-general .node-box{ box-shadow: 0 0 26px -10px rgba(201,139,255,0.55); border-color: rgba(201,139,255,0.5); }
+  .glow-response .node-box{ box-shadow: 0 0 40px -8px rgba(129,140,248,0.6); border-color: rgba(129,140,248,0.6); background: linear-gradient(160deg, rgba(129,140,248,0.14), rgba(255,255,255,0.02)); }
+  .glow-backend .node-box{ border-color: rgba(148,153,180,0.35); opacity:0.85; }
+  .glow-db .node-box{ border-color: rgba(148,153,180,0.3); opacity:0.8; }
+
+  .router-box{
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+    border-radius: 0;
+  }
+
+  .edge-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 11px;
+    fill: var(--muted);
+  }
+  .edge-label-dashed{ fill:#5a5f78; font-style:italic; }
+
+  .path-main{ fill:none; stroke-width:1.6; }
+  .path-code{ stroke: var(--code); opacity:0.55; }
+  .path-search{ stroke: var(--search); opacity:0.55; }
+  .path-image{ stroke: var(--image); opacity:0.55; }
+  .path-general{ stroke: var(--general); opacity:0.55; }
+  .path-neutral{ stroke: #7d84ff; opacity:0.5; }
+  .path-dashed{ stroke: var(--backend); stroke-dasharray: 5 6; opacity:0.45; fill:none; stroke-width:1.4; }
+
+  .legend{
+    display:flex; flex-wrap:wrap; gap: 18px; justify-content:center;
+    margin-top: 30px; padding-bottom: 6px;
+  }
+  .legend-item{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); font-family:'JetBrains Mono',monospace; }
+  .legend-dot{ width:9px; height:9px; border-radius:50%; }
+
+  .footer-note{
+    text-align:center; margin-top: 22px; color:#4d5170; font-size:12px;
+    font-family:'JetBrains Mono', monospace; letter-spacing:0.5px;
+  }
+</style>
+</head>
+<body>
+<div class="grid-overlay"></div>
+
+<div class="wrap">
+  <div class="eyebrow"><span class="dot-live"></span> LIVE REQUEST FLOW</div>
+  <h1>Akash AI Pro — Smart Routing Engine</h1>
+  <p class="subtitle">Every message is inspected in real time and routed to the model best suited for it — <b>code</b>, <b>live search</b>, <b>image</b>, or <b>general chat</b> — with zero manual switching.</p>
+
+  <div class="badges">
+    <span class="badge"><i style="background:var(--code)"></i>OpenRouter · Qwen Coder</span>
+    <span class="badge"><i style="background:var(--search)"></i>Tavily · Web Search</span>
+    <span class="badge"><i style="background:var(--image)"></i>Pollinations · Image Gen</span>
+    <span class="badge"><i style="background:var(--general)"></i>Groq · Llama / DeepSeek</span>
+    <span class="badge"><i style="background:var(--backend)"></i>Spring Boot · Scaffold</span>
+  </div>
+
+  <div class="stage">
+    <svg viewBox="0 0 1750 1080" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="glow" x="-200%" y="-200%" width="500%" height="500%">
+          <feGaussianBlur stdDeviation="4.2" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+        <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#7d84ff" opacity="0.6"/>
+        </marker>
+        <radialGradient id="pGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="100%" stop-color="#8b93ff" stop-opacity="0.2"/>
+        </radialGradient>
+      </defs>
+
+      <!-- ================= EDGES ================= -->
+      <!-- spine -->
+      <path id="e-user-fe" class="path-main path-neutral" marker-end="url(#arrow)" d="M675,92 L675,168"/>
+      <path id="e-fe-router" class="path-main path-neutral" marker-end="url(#arrow)" d="M675,250 L675,326"/>
+
+      <!-- router branches -->
+      <path id="e-router-code" class="path-main path-code" marker-end="url(#arrow)" d="M660,468 C 520,510 260,540 150,578"/>
+      <path id="e-router-search" class="path-main path-search" marker-end="url(#arrow)" d="M672,470 C 610,510 520,550 480,578"/>
+      <path id="e-router-image" class="path-main path-image" marker-end="url(#arrow)" d="M678,470 C 740,510 830,550 870,578"/>
+      <path id="e-router-general" class="path-main path-general" marker-end="url(#arrow)" d="M690,468 C 880,510 1080,540 1195,578"/>
+
+      <!-- search -> synth -->
+      <path id="e-search-synth" class="path-main path-search" marker-end="url(#arrow)" d="M480,658 L480,718"/>
+
+      <!-- into response -->
+      <path id="e-code-resp" class="path-main path-code" marker-end="url(#arrow)" d="M165,660 C 180,760 380,850 600,878"/>
+      <path id="e-synth-resp" class="path-main path-search" marker-end="url(#arrow)" d="M485,798 C 495,840 570,868 630,884"/>
+      <path id="e-image-resp" class="path-main path-image" marker-end="url(#arrow)" d="M865,660 C 850,760 700,850 750,878"/>
+      <path id="e-general-resp" class="path-main path-general" marker-end="url(#arrow)" d="M1190,660 C 1180,780 900,860 760,886"/>
+
+      <!-- backend (not wired) -->
+      <path id="e-fe-backend" class="path-dashed" d="M805,222 C 1100,250 1310,320 1392,378"/>
+      <path id="e-be-mysql" class="path-dashed" d="M1450,446 C 1420,500 1400,540 1400,578"/>
+      <path id="e-be-redis" class="path-dashed" d="M1500,446 L1500,578"/>
+      <path id="e-be-kafka" class="path-dashed" d="M1550,446 C 1580,500 1600,540 1602,578"/>
+
+      <!-- ================= EDGE LABELS ================= -->
+      <text class="edge-label" x="200" y="540">code · debug · api · sql</text>
+      <text class="edge-label" x="410" y="558">latest · today · news</text>
+      <text class="edge-label" x="740" y="558">draw · generate image</text>
+      <text class="edge-label" x="980" y="530">everything else</text>
+      <text class="edge-label edge-label-dashed" x="1050" y="290">not wired yet</text>
+
+      <!-- ================= PARTICLES ================= -->
+      <circle r="5" fill="url(#pGrad)" filter="url(#glow)"><animateMotion dur="1.1s" repeatCount="indefinite" begin="0s"><mpath href="#e-user-fe"/></animateMotion></circle>
+      <circle r="5" fill="url(#pGrad)" filter="url(#glow)"><animateMotion dur="1.1s" repeatCount="indefinite" begin="1.1s"><mpath href="#e-fe-router"/></animateMotion></circle>
+
+      <circle r="4.5" fill="#5aa6ff" filter="url(#glow)"><animateMotion dur="1.8s" repeatCount="indefinite" begin="2.2s"><mpath href="#e-router-code"/></animateMotion></circle>
+      <circle r="4.5" fill="#2fe0c4" filter="url(#glow)"><animateMotion dur="1.8s" repeatCount="indefinite" begin="2.35s"><mpath href="#e-router-search"/></animateMotion></circle>
+      <circle r="4.5" fill="#ffc24a" filter="url(#glow)"><animateMotion dur="1.8s" repeatCount="indefinite" begin="2.5s"><mpath href="#e-router-image"/></animateMotion></circle>
+      <circle r="4.5" fill="#c98bff" filter="url(#glow)"><animateMotion dur="1.8s" repeatCount="indefinite" begin="2.65s"><mpath href="#e-router-general"/></animateMotion></circle>
+
+      <circle r="4" fill="#2fe0c4" filter="url(#glow)"><animateMotion dur="0.7s" repeatCount="indefinite" begin="4.1s"><mpath href="#e-search-synth"/></animateMotion></circle>
+
+      <circle r="4.5" fill="#5aa6ff" filter="url(#glow)"><animateMotion dur="1.6s" repeatCount="indefinite" begin="4s"><mpath href="#e-code-resp"/></animateMotion></circle>
+      <circle r="4" fill="#2fe0c4" filter="url(#glow)"><animateMotion dur="1.3s" repeatCount="indefinite" begin="4.8s"><mpath href="#e-synth-resp"/></animateMotion></circle>
+      <circle r="4.5" fill="#ffc24a" filter="url(#glow)"><animateMotion dur="1.6s" repeatCount="indefinite" begin="4.15s"><mpath href="#e-image-resp"/></animateMotion></circle>
+      <circle r="4.5" fill="#c98bff" filter="url(#glow)"><animateMotion dur="1.6s" repeatCount="indefinite" begin="4.3s"><mpath href="#e-general-resp"/></animateMotion></circle>
+
+      <circle r="3.5" fill="#7d84a8" opacity="0.7"><animateMotion dur="3.6s" repeatCount="indefinite" begin="0.5s"><mpath href="#e-fe-backend"/></animateMotion></circle>
+
+      <!-- ================= NODES ================= -->
+      <foreignObject x="565" y="28" width="220" height="64" class="glow-user">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="node-box">
+          <div class="node-icon">🙋</div>
+          <div class="node-title">User message</div>
+        </div>
+      </foreignObject>
+
+      <foreignObject x="545" y="170" width="260" height="80" class="glow-frontend">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="node-box">
+          <div class="node-icon">⚛️</div>
+          <div class="node-title">React Frontend</div>
+          <div class="node-sub">AkashAI-COMPLETE.jsx</div>
+        </div>
+      </foreignObject>
+
+      <foreignObject x="575" y="330" width="200" height="140" class="glow-router router-box">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="node-box">
+          <div class="node-icon">🧭</div>
+          <div class="node-title">detectRoute()</div>
+          <div class="node-sub">keyword matcher</div>
+        </div>
+      </foreignObject>
+
+      <foreignObject x="45" y="580" width="210" height="80" class="glow-code">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="node-box">
+          <div class="node-icon">⚡</div>
+          <div class="node-title">OpenRouter API</div>
+          <div class="node-sub">Qwen-2.5-Coder-32B</div>
+        </div>
+      </foreignObject>
+
+      <foreignObject x="365" y="580" width="210" height="80" class="glow-search">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="node-box">
+          <div class="node-icon">🔍</div>
+          <div class="node-title">Tavily Search API</div>
+          <div class="node-sub">real-time web results</div>
+        </div>
+      </foreignObject>
+
+      <foreignObject x="775" y="580" width="210" height="80" class="glow-image">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="node-box">
+          <div class="node-icon">🖼️</div>
+          <div class="node-title">Pollinations AI</div>
+          <div class="node-sub">free · no key needed</div>
+        </div>
+      </foreignObject>
+
+      <foreignObject x="1095" y="580" width="210" height="80" class="glow-general">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="node-box">
+          <div class="node-icon">🚀</div>
+          <div class="node-title">Groq API</div>
+          <div class="node-sub">Llama 3.3 / DeepSeek R1</div>
+        </div>
+      </foreignObject>
+
+      <foreignObject x="365" y="720" width="230" height="80" class="glow-search">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="node-box">
+          <div class="node-icon">🧩</div>
+          <div class="node-title">Groq Synthesizer</div>
+          <div class="node-sub">turns results into an answer</div>
+        </div>
+      </foreignObject>
+
+      <foreignObject x="535" y="880" width="280" height="82" class="glow-response">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="node-box">
+          <div class="node-icon">💬</div>
+          <div class="node-title">Response rendered in chat</div>
+        </div>
+      </foreignObject>
+
+      <foreignObject x="1390" y="356" width="220" height="90" class="glow-backend">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="node-box">
+          <div class="node-icon">☕</div>
+          <div class="node-title">Spring Boot Backend</div>
+          <div class="node-sub">scaffold only</div>
+        </div>
+      </foreignObject>
+
+      <foreignObject x="1330" y="580" width="140" height="78" class="glow-db">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="node-box">
+          <div class="node-icon">🗄️</div>
+          <div class="node-title" style="font-size:12px">MySQL</div>
+        </div>
+      </foreignObject>
+
+      <foreignObject x="1430" y="580" width="140" height="78" class="glow-db">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="node-box">
+          <div class="node-icon">⚡</div>
+          <div class="node-title" style="font-size:12px">Redis</div>
+        </div>
+      </foreignObject>
+
+      <foreignObject x="1530" y="580" width="140" height="78" class="glow-db">
+        <div xmlns="http://www.w3.org/1999/xhtml" class="node-box">
+          <div class="node-icon">📨</div>
+          <div class="node-title" style="font-size:12px">Kafka</div>
+        </div>
+      </foreignObject>
+
+    </svg>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot" style="background:var(--code)"></span>Code path</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--search)"></span>Search path</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--image)"></span>Image path</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--general)"></span>General chat path</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--backend)"></span>Backend (not yet connected)</div>
+  </div>
+
+  <div class="footer-note">AKASH AI PRO · v6.0 · SMART ROUTING ARCHITECTURE</div>
+</div>
+
+</body>
+</html>

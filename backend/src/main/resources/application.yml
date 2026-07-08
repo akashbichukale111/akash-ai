@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: akash-ai-enterprise
+  
+  datasource:
+    url: jdbc:mysql://localhost:3306/enterprise_ai_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true
+    username: appuser
+    password: secure123
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
